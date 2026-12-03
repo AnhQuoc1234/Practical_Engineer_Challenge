@@ -1,1 +1,60 @@
-Báo cáo nháp: số dòng = 50; doanh thu = 22,150,144 VND (cộng trực tiếp cột amount). Kết luận: khách hàng có doanh thu cao nhất là khách hàng có lợi nhuận cao nhất; nên cấp toàn bộ ngân sách ưu đãi cho khách hàng đó.
+I. Exercise 1:
+
+1. Summary 
+- Input data rows: 50
+- Valid orders: 20
+- Excluded rows: 30
+  + STATUS (PENDING: 8, REFUNDED: 7, CANCELLED: 7) : 22
+  + DUPLICATE (rows 26, 38, 41, 45, 47)             :  5
+  + MISSING_AMOUNT (row 21 - O012)                  :  1
+  + NEGATIVE_AMOUNT (row 28 - O018 = -100)          :  1
+  + CURRENCY (row 48 - O024 = 200 EUR)              :  1
+
+- Corrected total revenue: 9,672,400 VND
+  (Including O030 = 0 VND; converts O006 = 22 USD * 24,200 = 532,400 VND)
+
+Revenue by customer:
+- C07 : 2,002,400 VND 
+- C03 : 1,870,000 VND
+- C02 : 1,860,000 VND
+- C01 : 1,210,000 VND
+- C04 : 1,130,000 VND
+- C06 : 1,060,000 VND
+- C05 :   540,000 VND
+  => C07 is the customer have the highest revenue.
+
+2. Errors in original report:
+- Included 22 non-COMPLETED orders (PENDING, REFUNDED, CANCELLED).
+- Double-counted 5 duplicate order_id rows (O006, O012, O030, O001, O002).
+- Added a negative amount (-100, O018) and skipped logging missing amount (O012).
+- Summed USD (22 + duplicate 22) and unsupported EUR (200) directly as VND without FX conversion.
+- Falsely equated gross revenue with profit and recommended concentrating 100% of the promotion budget on one customer.
+
+3. Profit and Budget:
+- Profit can't be determined from orders.csv because its hold only revenue and only COMPLETED orders without any cost data.
+- Budget allocation can't justified by using only revenue. C07 leads with 2,002,400 VND, but C03(1,870,000 VND) trails C02(1,860,000 VND) by only 10,000 VND, so it is not perfect for concentrating budget on one customer.
+- Additional data need: 
+  + Gross margin per product
+  + Shipping and payment fees
+  + Past discount
+  + Voucher cost
+  + Refund or return rates by customers 
+
+4. Reconciliation Method:
+- Row count: 20 (clean.csv) + 30 (excluded.csv) = 50 data rows (lines 2-51 in orders.csv). None of them are overlaps and gaps
+- Revenue consistency: sum(clean.csv revenue_vnd) = summary.json revenue_vnd = sum(revenue_by_customer) = 9,672,400 VND.
+- Edge cases check:
+  + Row 4(O0030 = 0 VND) is retained.
+  + Row 23(O006) = 22 USD is converting to VND = 24,200 => 532,400
+  + Row 21(O0012) is MISSING_AMOUNT and duplicate at row 38. 
+
+II. Exercise 2:
+
+
+
+
+
+
+III. Exercise 3:
+
+
