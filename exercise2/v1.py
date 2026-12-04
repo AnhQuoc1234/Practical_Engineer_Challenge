@@ -1,5 +1,3 @@
-"""Checkout pricing CLI (v1) for Exercise 2."""
-
 import json
 import sys
 from typing import Any

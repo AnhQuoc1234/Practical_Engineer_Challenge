@@ -75,4 +75,22 @@ II. Exercise 2:
 
 III. Exercise 3:
 
+1. Implementation & Changes from v1 (exercise3/v2.py):
+- Added required input field eligible: must be a strict integer in [0, subtotal] (rejects missing, null, bool, float, string, < 0, or > subtotal with error=INVALID_INPUT).
+- Decoupled discount base from order subtotal:
+  + Discount eligibility (> 440,000), 10% floor calculation, and 75,000 VND cap now use eligible instead of subtotal.
+  + Free shipping (subtotal >= 960,000) and final total (subtotal - automatic_discount - voucher_discount + shipping) still use full subtotal.
+- Kept the same JSON CLI interface (file argument or stdin), extra-field tolerance, and per-item batch error isolation.
 
+2. How to Run:
+- File input: python3 exercise3/v2.py exercise3/sample_v2.json
+- Stdin input: python3 exercise3/v2.py < exercise3/sample_v2.json
+
+3. Automated Tests & Regression Verification (exercise3/test_v2.py):
+- Command: python3 exercise3/test_v2.py -v
+- Result: 6/6 tests passed (OK) covering sample_v2.json, eligible-based discount threshold/floor/cap (even when subtotal > 440,000), free shipping & total using full subtotal (even when eligible = 0), 9 invalid eligible cases (including eligible > subtotal), batch error isolation & CLI file/stdin modes, and direct v1 vs v2 regression checks proving identical outputs when eligible == subtotal across boundary and error cases.
+
+4. Actual Output on sample_v2.json:
+- S1 (subtotal=0, eligible=0, shipping=30000)           => automatic_discount=0, voucher_discount=0, shipping=30000, total=30000
+- S2 (subtotal=1, eligible=1, shipping=30000)           => automatic_discount=0, voucher_discount=0, shipping=30000, total=30001
+- S3 (subtotal=439999, eligible=439999, shipping=30000) => automatic_discount=0, voucher_discount=0, shipping=30000, total=469999
