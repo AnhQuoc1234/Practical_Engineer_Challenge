@@ -25,7 +25,7 @@ Revenue by customer:
 
 2. Errors in original report:
 - Included 22 non-COMPLETED orders (PENDING, REFUNDED, CANCELLED).
-- Double-counted 5 duplicate order_id rows (O006, O012, O030, O001, O002).
+- Included 5 duplicate order_id rows (O006, O012, O030, O001, O002).
 - Added a negative amount (-100, O018) and skipped logging missing amount (O012).
 - Summed USD (22 + duplicate 22) and unsupported EUR (200) directly as VND without FX conversion.
 - Falsely equated gross revenue with profit and recommended concentrating 100% of the promotion budget on one customer.
@@ -50,10 +50,28 @@ Revenue by customer:
 
 II. Exercise 2:
 
+1. Implementation:
+- Replace the incomplete starter.py logic with strict v1 checkout pricing.
+- Input validation: id must be a non-empty string, subtotal and shipping must be strict integers in [0, 1,000,000,000] (rejects bool, float, string, null, negative, or out-of-range values). Extra fields are ignored.
+- Pricing rules:
+  + subtotal > 440,000: automatic_discount = min((subtotal * 10) // 100, 75,000) (integer floor, never applied to shipping).
+  + subtotal >= 960,000 (pre-discount): shipping = 0 (free shipping).
+  + voucher_discount = 0.
+  + total = subtotal - automatic_discount - voucher_discount + shipping.
+- Batch isolation: processes every item independently and returns {"id": ..., "error": "INVALID_INPUT"} for invalid entries without stopping the array.
 
+2. How to Run:
+- File input: python3 exercise2/v1.py exercise2/sample_v1.json
+- Stdin input: python3 exercise2/v1.py < exercise2/sample_v1.json
 
+3. Automated Tests:
+- Command: python3 exercise2/test_v1.py -v
+- Result: 8/8 tests passed (OK) covering sample_v1.json, discount threshold & floor rounding (440,000 / 440,001 / 440,009), 75,000 cap & shipping exclusion, pre-discount free shipping (959,999 vs 960,000), max boundary (1,000,000,000) & extra fields, 12 invalid input cases, batch error isolation, and CLI file/stdin modes.
 
-
+4. Actual Output on sample_v1.json:
+- S1 (subtotal=0, shipping=30000)      => automatic_discount=0, voucher_discount=0, shipping=30000, total=30000
+- S2 (subtotal=1, shipping=30000)      => automatic_discount=0, voucher_discount=0, shipping=30000, total=30001
+- S3 (subtotal=439999, shipping=30000) => automatic_discount=0, voucher_discount=0, shipping=30000, total=469999
 
 III. Exercise 3:
 
