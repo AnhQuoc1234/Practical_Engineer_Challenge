@@ -1,96 +1,151 @@
+ORWA Assessment A02 - Report
+
+Status: Exercises 1, 2 and 3 are completed.
+See README.md for how to run everything, assumptions and limitations,
+how the results were checked, and how AI was used.
+
+
 I. Exercise 1:
 
-1. Summary 
-- Input data rows: 50
+1. Summary
+- Input data rows: 50 (lines 2-51 of orders.csv)
 - Valid orders: 20
 - Excluded rows: 30
   + STATUS (PENDING: 8, REFUNDED: 7, CANCELLED: 7) : 22
-  + DUPLICATE (rows 26, 38, 41, 45, 47)             :  5
-  + MISSING_AMOUNT (row 21 - O012)                  :  1
-  + NEGATIVE_AMOUNT (row 28 - O018 = -100)          :  1
-  + CURRENCY (row 48 - O024 = 200 EUR)              :  1
-
+  + DUPLICATE (rows 26, 38, 41, 45, 47)            :  5
+  + MISSING_AMOUNT (row 21 - O012)                 :  1
+  + NEGATIVE_AMOUNT (row 28 - O018 = -100)         :  1
+  + CURRENCY (row 48 - O024 = 200 EUR)             :  1
+- Exclusion order (one reason per row): DUPLICATE, STATUS, MISSING_AMOUNT,
+  NEGATIVE_AMOUNT, CURRENCY.
 - Corrected total revenue: 9,672,400 VND
-  (Including O030 = 0 VND; converts O006 = 22 USD * 24,200 = 532,400 VND)
+  (includes O030 = 0 VND; converts O006 = 22 USD * 24,200 = 532,400 VND)
 
 Revenue by customer:
-- C07 : 2,002,400 VND 
+- C07 : 2,002,400 VND
 - C03 : 1,870,000 VND
 - C02 : 1,860,000 VND
 - C01 : 1,210,000 VND
 - C04 : 1,130,000 VND
 - C06 : 1,060,000 VND
 - C05 :   540,000 VND
-  => C07 is the customer have the highest revenue.
+  => C07 has the highest revenue.
 
-2. Errors in original report:
-- Included 22 non-COMPLETED orders (PENDING, REFUNDED, CANCELLED).
-- Included 5 duplicate order_id rows (O006, O012, O030, O001, O002).
-- Added a negative amount (-100, O018) and skipped logging missing amount (O012).
-- Summed USD (22 + duplicate 22) and unsupported EUR (200) directly as VND without FX conversion.
-- Falsely equated gross revenue with profit and recommended concentrating 100% of the promotion budget on one customer.
+2. Errors a naive sum of orders.csv would make
+(report.txt contained no original report, so this section measures the
+mistakes of adding up the raw data directly.)
 
-3. Profit and Budget:
-- Profit can't be determined from orders.csv because its hold only revenue and only COMPLETED orders without any cost data.
-- Budget allocation can't justified by using only revenue. C07 leads with 2,002,400 VND, but C03(1,870,000 VND) trails C02(1,860,000 VND) by only 10,000 VND, so it is not perfect for concentrating budget on one customer.
-- Additional data need: 
-  + Gross margin per product
+Raw sum of all amounts, treated as VND:                          22,150,144
+- Duplicate order_id rows (O006, O030, O001, O002; O012 is blank): -1,190,022
+- Non-COMPLETED orders (22 rows):                                 -11,820,000
+- Negative amount (O018 = -100):                                        +100
+- Unsupported currency (O024 = 200 EUR):                                -200
+- USD converted (22 x 24,200 = 532,400) instead of added as 22:     +532,378
+Corrected revenue:                                                 9,672,400 VND
+
+The largest error is counting non-COMPLETED orders (about 11.8 million VND),
+followed by duplicate rows (about 1.2 million VND).
+
+3. Profit and Budget
+- Profit cannot be determined from orders.csv: it holds only revenue from
+  COMPLETED orders and no cost data. Revenue is not profit.
+- Budget allocation cannot be justified by revenue alone. C07 leads with
+  2,002,400 VND, but only by 132,400 over C03 (1,870,000 VND), and C03 leads
+  C02 (1,860,000 VND) by just 10,000 VND.
+- C07's lead depends on one USD order (O006): without it C07 would have
+  1,470,000 VND and rank third. Concentrating budget on one customer is
+  therefore not well supported.
+- Additional data needed:
+  + Gross margin per product (COGS)
   + Shipping and payment fees
-  + Past discount
-  + Voucher cost
-  + Refund or return rates by customers 
+  + Past discount and voucher costs
+  + Refund or return rates by customer
 
-4. Reconciliation Method:
-- Row count: 20 (clean.csv) + 30 (excluded.csv) = 50 data rows (lines 2-51 in orders.csv). None of them are overlaps and gaps
-- Revenue consistency: sum(clean.csv revenue_vnd) = summary.json revenue_vnd = sum(revenue_by_customer) = 9,672,400 VND.
-- Edge cases check:
-  + Row 4(O0030 = 0 VND) is retained.
-  + Row 23(O006) = 22 USD is converting to VND = 24,200 => 532,400
-  + Row 21(O0012) is MISSING_AMOUNT and duplicate at row 38. 
+4. Reconciliation Method
+- Row count: 20 (clean.csv) + 30 (excluded.csv) = 50 data rows (lines 2-51 of
+  orders.csv), with no overlaps or gaps.
+- Revenue consistency: sum of revenue_vnd in clean.csv = revenue_vnd in
+  summary.json = sum of revenue_by_customer = 9,672,400 VND.
+- Edge cases checked:
+  + Row 4 (O030 = 0 VND) is retained.
+  + Row 23 (O006 = 22 USD) is converted at 24,200 to 532,400 VND; row 26 is
+    its DUPLICATE.
+  + Row 21 (O012) is MISSING_AMOUNT; row 38 (same order_id) is DUPLICATE.
+- The raw sum in section 2 (22,150,144 VND, from the 48 non-empty amount
+  cells) is an unfiltered figure. It is not comparable with 9,672,400; it is
+  used only to show how far a naive sum is from the corrected total.
+
 
 II. Exercise 2:
 
-1. Implementation:
-- Replace the incomplete starter.py logic with strict v1 checkout pricing.
-- Input validation: id must be a non-empty string, subtotal and shipping must be strict integers in [0, 1,000,000,000] (rejects bool, float, string, null, negative, or out-of-range values). Extra fields are ignored.
+1. Implementation
+- v1.py was written from the incomplete starter.py and replaces its logic.
+- Input validation: id must be a non-empty string; subtotal and shipping must
+  be strict integers in [0, 1,000,000,000] (bool, float, string, null,
+  negative and out-of-range values are rejected). Extra fields are ignored.
 - Pricing rules:
-  + subtotal > 440,000: automatic_discount = min((subtotal * 10) // 100, 75,000) (integer floor, never applied to shipping).
-  + subtotal >= 960,000 (pre-discount): shipping = 0 (free shipping).
+  + subtotal > 440,000: automatic_discount = min(subtotal * 10 // 100, 75,000)
+    (rounded down, never applied to shipping).
+  + subtotal >= 960,000 (before discount): shipping = 0.
   + voucher_discount = 0.
   + total = subtotal - automatic_discount - voucher_discount + shipping.
-- Batch isolation: processes every item independently and returns {"id": ..., "error": "INVALID_INPUT"} for invalid entries without stopping the array.
+- Batch isolation: every item is processed independently. An invalid item
+  returns {"id": ..., "error": "INVALID_INPUT"} and the array continues.
 
-2. How to Run:
-- File input: python3 exercise2/v1.py exercise2/sample_v1.json
-- Stdin input: python3 exercise2/v1.py < exercise2/sample_v1.json
+2. How to run (from the Practical_Engineer_Challenge folder)
+- python3 exercise2/v1.py exercise2/sample_v1.json
+- python3 exercise2/v1.py < exercise2/sample_v1.json
 
-3. Automated Tests:
+3. Automated tests
 - Command: python3 exercise2/test_v1.py -v
-- Result: 8/8 tests passed (OK) covering sample_v1.json, discount threshold & floor rounding (440,000 / 440,001 / 440,009), 75,000 cap & shipping exclusion, pre-discount free shipping (959,999 vs 960,000), max boundary (1,000,000,000) & extra fields, 12 invalid input cases, batch error isolation, and CLI file/stdin modes.
+- Result: 19 tests, all passed (OK).
+- Covered: sample_v1.json; discount threshold and rounding (440,000 / 440,001 /
+  440,009); 75,000 cap (749,999 / 750,000 / 750,010); shipping excluded from
+  the discount; free shipping (959,999 vs 960,000); zero and maximum values;
+  12 invalid-input cases; NaN and Infinity; non-object items; missing, empty
+  or non-string id; empty array; batch isolation; CLI behaviour (file, stdin,
+  empty array, root not an array, invalid JSON, missing file).
 
-4. Actual Output on sample_v1.json:
-- S1 (subtotal=0, shipping=30000)      => automatic_discount=0, voucher_discount=0, shipping=30000, total=30000
-- S2 (subtotal=1, shipping=30000)      => automatic_discount=0, voucher_discount=0, shipping=30000, total=30001
-- S3 (subtotal=439999, shipping=30000) => automatic_discount=0, voucher_discount=0, shipping=30000, total=469999
+4. Actual output on sample_v1.json (full output: exercise2/output_v1.json)
+- S1 (subtotal=0, shipping=30000)      => discount=0, shipping=30000, total=30000
+- S2 (subtotal=1, shipping=30000)      => discount=0, shipping=30000, total=30001
+- S3 (subtotal=439999, shipping=30000) => discount=0, shipping=30000, total=469999
+  (voucher_discount is 0 in every row)
+
 
 III. Exercise 3:
 
-1. Implementation & Changes from v1 (exercise3/v2.py):
-- Added required input field eligible: must be a strict integer in [0, subtotal] (rejects missing, null, bool, float, string, < 0, or > subtotal with error=INVALID_INPUT).
-- Decoupled discount base from order subtotal:
-  + Discount eligibility (> 440,000), 10% floor calculation, and 75,000 VND cap now use eligible instead of subtotal.
-  + Free shipping (subtotal >= 960,000) and final total (subtotal - automatic_discount - voucher_discount + shipping) still use full subtotal.
-- Kept the same JSON CLI interface (file argument or stdin), extra-field tolerance, and per-item batch error isolation.
+1. Implementation and changes from v1
+- New input field eligible: a strict integer in [0, subtotal]. Missing, null,
+  bool, float, string, negative, or greater than subtotal gives
+  error=INVALID_INPUT.
+- Discount base changed from subtotal to eligible: the threshold (> 440,000),
+  the 10% rounded-down amount and the 75,000 cap all use eligible.
+- Unchanged: free shipping (subtotal >= 960,000) and the final total
+  (subtotal - automatic_discount - voucher_discount + shipping) still use the
+  full subtotal.
+- Same JSON interface (file argument or stdin), extra-field tolerance,
+  per-item error isolation and command line error handling as v1.
 
-2. How to Run:
-- File input: python3 exercise3/v2.py exercise3/sample_v2.json
-- Stdin input: python3 exercise3/v2.py < exercise3/sample_v2.json
+2. How to run (from the Practical_Engineer_Challenge folder)
+- python3 exercise3/v2.py exercise3/sample_v2.json
+- python3 exercise3/v2.py < exercise3/sample_v2.json
 
-3. Automated Tests & Regression Verification (exercise3/test_v2.py):
+3. Tests and verification
 - Command: python3 exercise3/test_v2.py -v
-- Result: 6/6 tests passed (OK) covering sample_v2.json, eligible-based discount threshold/floor/cap (even when subtotal > 440,000), free shipping & total using full subtotal (even when eligible = 0), 9 invalid eligible cases (including eligible > subtotal), batch error isolation & CLI file/stdin modes, and direct v1 vs v2 regression checks proving identical outputs when eligible == subtotal across boundary and error cases.
+- Result: 20 tests, all passed (OK).
+- Covered: sample_v2.json; threshold, rounding and cap driven by eligible even
+  when subtotal is larger; free shipping and total driven by subtotal even when
+  eligible is 0 or small; eligible equal to subtotal and to subtotal - 1;
+  10 invalid eligible cases (including eligible > subtotal); invalid subtotal
+  or shipping with a valid eligible; NaN and Infinity; non-object items and bad
+  id; empty array; batch isolation; CLI behaviour.
+- Regression against the real v1.py: when eligible == subtotal, v2 returns
+  exactly what v1 returns, for 12 subtotals x 4 shipping values (0, 1, 35,000,
+  1,000,000,000), and for invalid subtotal/shipping cases.
 
-4. Actual Output on sample_v2.json:
-- S1 (subtotal=0, eligible=0, shipping=30000)           => automatic_discount=0, voucher_discount=0, shipping=30000, total=30000
-- S2 (subtotal=1, eligible=1, shipping=30000)           => automatic_discount=0, voucher_discount=0, shipping=30000, total=30001
-- S3 (subtotal=439999, eligible=439999, shipping=30000) => automatic_discount=0, voucher_discount=0, shipping=30000, total=469999
+4. Actual output on sample_v2.json (full output: exercise3/output_v2.json)
+- S1 (subtotal=0, eligible=0, shipping=30000)           => discount=0, shipping=30000, total=30000
+- S2 (subtotal=1, eligible=1, shipping=30000)           => discount=0, shipping=30000, total=30001
+- S3 (subtotal=439999, eligible=439999, shipping=30000) => discount=0, shipping=30000, total=469999
+  (voucher_discount is 0 in every row)

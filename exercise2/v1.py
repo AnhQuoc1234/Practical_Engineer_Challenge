@@ -10,7 +10,6 @@ FREE_SHIPPING_THRESHOLD = 960_000
 
 
 def is_valid_amount(value: Any) -> bool:
-    """Return True if value is a strict int (not bool) within [0, 1_000_000_000]."""
     return (
         isinstance(value, int)
         and not isinstance(value, bool)
@@ -19,7 +18,6 @@ def is_valid_amount(value: Any) -> bool:
 
 
 def calculate_order_v1(order: Any) -> dict[str, Any]:
-    """Validate and calculate v1 checkout pricing for a single order dict."""
     if not isinstance(order, dict):
         return {"id": None, "error": "INVALID_INPUT"}
 
@@ -53,20 +51,28 @@ def calculate_order_v1(order: Any) -> dict[str, Any]:
 
 
 def process_orders(orders: list[Any]) -> list[dict[str, Any]]:
-    """Process a list of order objects independently, preserving order."""
     return [calculate_order_v1(order) for order in orders]
 
 
 def main(argv: list[str]) -> int:
-    """Read a JSON array from file path arg or stdin and print JSON results."""
-    if len(argv) > 1:
-        with open(argv[1], encoding="utf-8") as f:
-            rows = json.load(f)
-    else:
-        rows = json.load(sys.stdin)
+    """Read a JSON array from file path arg or stdin and print JSON results.
+
+    Returns 0 on success, 1 if the input cannot be read or is not an array
+    (message goes to stderr, nothing is printed to stdout).
+    """
+    try:
+        if len(argv) > 1:
+            with open(argv[1], encoding="utf-8") as f:
+                rows = json.load(f)
+        else:
+            rows = json.load(sys.stdin)
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"Error: cannot read input: {exc}", file=sys.stderr)
+        return 1
 
     if not isinstance(rows, list):
-        raise ValueError("Input JSON root must be an array.")
+        print("Error: input JSON root must be an array.", file=sys.stderr)
+        return 1
 
     print(json.dumps(process_orders(rows), ensure_ascii=False, indent=2))
     return 0
