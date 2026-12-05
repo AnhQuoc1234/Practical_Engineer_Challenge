@@ -5,7 +5,7 @@ See README.md for how to run everything, assumptions and limitations,
 how the results were checked, and how AI was used.
 
 
-I. Exercise 1:
+I. Exercise 1: Data cleaning and report review
 
 1. Summary
 - Input data rows: 50 (lines 2-51 of orders.csv)
@@ -76,7 +76,7 @@ followed by duplicate rows (about 1.2 million VND).
   used only to show how far a naive sum is from the corrected total.
 
 
-II. Exercise 2:
+II. Exercise 2: Check out pricing, V1
 
 1. Implementation
 - v1.py was written from the incomplete starter.py and replaces its logic.
@@ -113,7 +113,7 @@ II. Exercise 2:
   (voucher_discount is 0 in every row)
 
 
-III. Exercise 3:
+III. Exercise 3: Checkout pricing, V2
 
 1. Implementation and changes from v1
 - New input field eligible: a strict integer in [0, subtotal]. Missing, null,
